@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MikroTik Network Academy</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--panel:#161b22;--border:#30363d;--accent:#ff6600;
+  --accent2:#00aaff;--green:#39d353;--red:#f85149;--yellow:#e3b341;
+  --text:#c9d1d9;--muted:#8b949e;--term:#0a0f0a;--termtext:#00ff41;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+a{color:var(--accent2);text-decoration:none}
+
+/* TOP NAV */
+#topnav{background:var(--panel);border-bottom:1px solid var(--border);padding:0 16px;height:52px;display:flex;align-items:center;gap:16px;flex-shrink:0;z-index:100}
+#topnav .logo{font-weight:700;font-size:18px;color:var(--accent);letter-spacing:1px;margin-right:8px}
+#topnav .logo span{color:var(--text)}
+.nav-tabs{display:flex;gap:4px;flex:1}
+.nav-tab{padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--muted);border:1px solid transparent;transition:.2s}
+.nav-tab:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-tab.active{color:var(--accent);border-color:var(--accent);background:rgba(255,102,0,.08)}
+.badge{background:var(--accent);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px}
+#progress-bar{height:3px;background:var(--accent);transition:width .4s;position:fixed;top:52px;left:0;z-index:200}
+
+/* LAYOUT */
+#app{display:flex;flex:1;overflow:hidden}
+#sidebar{width:260px;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column}
+#main{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+#terminal-panel{width:420px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:width .3s}
+#terminal-panel.collapsed{width:36px}
+
+/* SIDEBAR */
+.sb-section{padding:8px 0}
+.sb-section-title{padding:6px 16px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.sb-item{padding:8px 16px 8px 24px;cursor:pointer;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;border-left:3px solid transparent;transition:.15s}
+.sb-item:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.sb-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(255,102,0,.06)}
+.sb-item .icon{width:16px;text-align:center;font-size:14px}
+.sb-item .check{margin-left:auto;color:var(--green);font-size:12px}
+.sb-item .lock{margin-left:auto;color:var(--muted);font-size:11px}
+.sb-progress{padding:12px 16px;border-top:1px solid var(--border);margin-top:auto}
+.prog-label{font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+.prog-track{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
+
+/* CARDS */
+.page{display:none;flex-direction:column;gap:20px}
+.page.active{display:flex}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px}
+.card-title{font-size:16px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card-title .icon{font-size:18px}
+h1{font-size:24px;font-weight:700}
+h2{font-size:18px;font-weight:600;color:var(--text)}
+h3{font-size:14px;font-weight:600;color:var(--text)}
+p{font-size:13px;color:var(--muted);line-height:1.6}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-right:4px}
+.tag.beginner{background:rgba(57,211,83,.15);color:var(--green)}
+.tag.intermediate{background:rgba(227,179,65,.15);color:var(--yellow)}
+.tag.advanced{background:rgba(248,81,73,.15);color:var(--red)}
+.tag.lab{background:rgba(0,170,255,.15);color:var(--accent2)}
+
+/* GRID */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:900px){.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+
+/* LESSON CARDS */
+.lesson-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:.2s}
+.lesson-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 4px 20px rgba(255,102,0,.15)}
+.lesson-card .lc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.lesson-card h3{font-size:14px;margin-bottom:6px}
+.lesson-card p{font-size:12px}
+.lesson-card .lc-meta{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--muted)}
+.lc-num{width:28px;height:28px;border-radius:6px;background:rgba(255,102,0,.15);color:var(--accent);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lc-done{background:rgba(57,211,83,.15);color:var(--green)}
+
+/* TUTORIAL CONTENT */
+.tutorial-body{font-size:14px;line-height:1.7;color:var(--text)}
+.tutorial-body h2{font-size:17px;margin:20px 0 10px;color:var(--accent2)}
+.tutorial-body h3{font-size:14px;margin:16px 0 8px}
+.tutorial-body p{margin-bottom:10px;color:var(--muted)}
+.tutorial-body ul,.tutorial-body ol{padding-left:20px;margin-bottom:10px;color:var(--muted)}
+.tutorial-body li{margin-bottom:4px;font-size:13px}
+.tutorial-body strong{color:var(--text)}
+.code-block{background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:14px 16px;font-family:'Cascadia Code','Fira Code',monospace;font-size:13px;color:#79c0ff;margin:10px 0;position:relative;overflow-x:auto}
+.code-block .copy-btn{position:absolute;top:8px;right:8px;background:var(--border);border:none;color:var(--muted);padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px}
+.code-block .copy-btn:hover{background:var(--accent);color:#fff}
+.note{background:rgba(227,179,65,.08);border-left:3px solid var(--yellow);padding:10px 14px;border-radius:0 6px 6px 0;margin:10px 0;font-size:13px;color:var(--yellow)}
+.info{background:rgba(0,170,255,.08);border-left:3px solid var(--accent2);padding:10px 14px;border-radius:0 6px 6px 0;margin:10px 0;font-size:13px;color:var(--accent2)}
+.warn{background:rgba(248,81,73,.08);border-left:3px solid var(--red);padding:10px 14px;border-radius:0 6px 6px 0;margin:10px 0;font-size:13px;color:var(--red)}
+
+/* TOPOLOGY */
+.topology-wrap{background:#0a0e14;border:1px solid var(--border);border-radius:10px;padding:16px;overflow:hidden}
+.topo-canvas{width:100%;height:300px;position:relative}
+.topo-device{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:default}
+.topo-icon{width:48px;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;border:2px solid}
+.topo-label{font-size:11px;font-weight:600;color:var(--muted)}
+.topo-ip{font-size:10px;color:var(--accent2)}
+svg.topo-lines{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+
+/* TERMINAL */
+#term-toggle{background:none;border:none;color:var(--muted);cursor:pointer;padding:8px;font-size:16px;width:36px;display:flex;align-items:center;justify-content:center}
+#term-toggle:hover{color:var(--text)}
+.term-header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--panel)}
+.term-title{font-size:13px;font-weight:600;color:var(--termtext)}
+#term-device-select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-size:12px;margin-left:auto}
+#terminal{flex:1;background:var(--term);padding:12px;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:13px;overflow-y:auto;color:var(--termtext)}
+.term-line{margin-bottom:2px;white-space:pre-wrap;word-break:break-all}
+.term-line.prompt{color:#ffdd57}
+.term-line.output{color:var(--termtext)}
+.term-line.error{color:var(--red)}
+.term-line.info{color:var(--accent2)}
+.term-line.success{color:var(--green)}
+.term-input-row{display:flex;align-items:center;padding:6px 12px;border-top:1px solid var(--border);background:var(--term)}
+.term-prompt-label{color:#ffdd57;font-family:monospace;font-size:13px;white-space:nowrap}
+#term-input{flex:1;background:transparent;border:none;outline:none;color:var(--termtext);font-family:inherit;font-size:13px;padding:0 6px}
+.term-hint{padding:4px 12px;font-size:11px;color:var(--muted);background:var(--term);border-top:1px solid rgba(255,255,255,.04)}
+
+/* QUIZ */
+.quiz-q{margin-bottom:20px}
+.quiz-q .q-text{font-size:14px;font-weight:600;margin-bottom:10px;color:var(--text)}
+.quiz-option{padding:10px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;font-size:13px;transition:.15s;color:var(--muted)}
+.quiz-option:hover{border-color:var(--accent2);color:var(--text)}
+.quiz-option.correct{background:rgba(57,211,83,.12);border-color:var(--green);color:var(--green)}
+.quiz-option.wrong{background:rgba(248,81,73,.12);border-color:var(--red);color:var(--red)}
+.quiz-option.selected{border-color:var(--accent2);color:var(--text)}
+.quiz-explanation{font-size:12px;margin-top:8px;padding:8px 12px;background:rgba(0,170,255,.06);border-radius:6px;color:var(--accent2);display:none}
+
+/* LAB */
+.lab-steps{counter-reset:step}
+.lab-step{display:flex;gap:12px;margin-bottom:16px;padding:14px;background:rgba(255,255,255,.02);border-radius:8px;border:1px solid var(--border)}
+.lab-step-num{width:28px;height:28px;border-radius:50%;background:rgba(255,102,0,.2);color:var(--accent);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.lab-step-body{flex:1}
+.lab-step-body h4{font-size:13px;font-weight:600;margin-bottom:6px}
+.step-cmd{font-family:monospace;font-size:12px;background:#0d1117;color:#79c0ff;padding:8px 12px;border-radius:6px;margin-top:6px;cursor:pointer;border:1px solid var(--border)}
+.step-cmd:hover{border-color:var(--accent2)}
+.step-cmd::before{content:"$ ";color:var(--green)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:.15s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#ff8533}
+.btn-secondary{background:var(--border);color:var(--text)}
+.btn-secondary:hover{background:#444c56}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-green{background:rgba(57,211,83,.2);color:var(--green);border:1px solid var(--green)}
+
+/* DASHBOARD */
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center}
+.stat-num{font-size:32px;font-weight:700;color:var(--accent)}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px}
+.trophy-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.trophy{padding:6px 12px;border-radius:6px;font-size:12px;background:rgba(255,102,0,.1);border:1px solid var(--accent);color:var(--accent)}
+.activity-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+.activity-item .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* CHEATSHEET */
+.cs-table{width:100%;border-collapse:collapse;font-size:13px}
+.cs-table th{text-align:left;padding:8px 12px;background:rgba(255,102,0,.1);color:var(--accent);font-size:12px;font-weight:600;border-bottom:1px solid var(--border)}
+.cs-table td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+.cs-table td:first-child{font-family:monospace;color:#79c0ff;font-size:12px;white-space:nowrap}
+.cs-table td:last-child{color:var(--muted)}
+.cs-table tr:hover td{background:rgba(255,255,255,.03)}
+
+/* search */
+.search-box{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:16px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-size:14px;flex:1}
+.search-box span{color:var(--muted)}
+
+/* SCROLL */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* TABS within card */
+.inner-tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:8px}
+.inner-tab{padding:5px 12px;border-radius:6px 6px 0 0;cursor:pointer;font-size:13px;color:var(--muted);transition:.15s}
+.inner-tab.active{color:var(--accent);background:rgba(255,102,0,.08)}
+.inner-tab:hover{color:var(--text)}
+.inner-pane{display:none}
+.inner-pane.active{display:block}
+
+/* responsive collapse */
+@media(max-width:1100px){#sidebar{width:200px}}
+@media(max-width:860px){#sidebar{display:none}#terminal-panel{display:none}}
+</style>
+</head>
+<body>
+
+<div id="progress-bar" style="width:0%"></div>
+
+<div id="topnav">
+  <div class="logo">Mikro<span>Lab</span></div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showPage('dashboard')">Dashboard</div>
+    <div class="nav-tab" onclick="showPage('tutorials')">Tutorials</div>
+    <div class="nav-tab" onclick="showPage('labs')">Labs <span class="badge">8</span></div>
+    <div class="nav-tab" onclick="showPage('troubleshoot')">Troubleshoot</div>
+    <div class="nav-tab" onclick="showPage('quiz')">Quiz</div>
+    <div class="nav-tab" onclick="showPage('cheatsheet')">Cheatsheet</div>
+  </div>
+</div>
+
+<div id="app">
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sb-section">
+    <div class="sb-section-title">Fundamentals</div>
+    <div class="sb-item active" onclick="loadLesson('intro')"><span class="icon">📡</span> MikroTik Intro <span class="check">✓</span></div>
+    <div class="sb-item" onclick="loadLesson('ros-basics')"><span class="icon">🖥️</span> RouterOS Basics</div>
+    <div class="sb-item" onclick="loadLesson('winbox')"><span class="icon">🔧</span> Winbox / CLI</div>
+    <div class="sb-item" onclick="loadLesson('interfaces')"><span class="icon">🔌</span> Interfaces</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-title">IP & Routing</div>
+    <div class="sb-item" onclick="loadLesson('ip-address')"><span class="icon">🌐</span> IP Addressing</div>
+    <div class="sb-item" onclick="loadLesson('static-routes')"><span class="icon">🗺️</span> Static Routes</div>
+    <div class="sb-item" onclick="loadLesson('ospf')"><span class="icon">🔄</span> OSPF</div>
+    <div class="sb-item" onclick="loadLesson('bgp')"><span class="icon">🌍</span> BGP <span class="lock">🔒</span></div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-title">Firewall & Security</div>
+    <div class="sb-item" onclick="loadLesson('firewall-basics')"><span class="icon">🛡️</span> Firewall Basics</div>
+    <div class="sb-item" onclick="loadLesson('nat')"><span class="icon">🔀</span> NAT</div>
+    <div class="sb-item" onclick="loadLesson('vpn')"><span class="icon">🔐</span> VPN (PPTP/L2TP)</div>
+    <div class="sb-item" onclick="loadLesson('ipsec')"><span class="icon">🔑</span> IPsec <span class="lock">🔒</span></div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-title">QoS & Traffic</div>
+    <div class="sb-item" onclick="loadLesson('bandwidth')"><span class="icon">📊</span> Bandwidth Mgmt</div>
+    <div class="sb-item" onclick="loadLesson('queues')"><span class="icon">⏱️</span> Simple Queues</div>
+    <div class="sb-item" onclick="loadLesson('mangle')"><span class="icon">🏷️</span> Mangle / Marks</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-section-title">Wireless</div>
+    <div class="sb-item" onclick="loadLesson('wireless-basics')"><span class="icon">📶</span> Wireless Setup</div>
+    <div class="sb-item" onclick="loadLesson('capsman')"><span class="icon">🏢</span> CAPsMAN</div>
+  </div>
+  <div class="sb-progress">
+    <div class="prog-label"><span>Progress</span><span id="prog-pct">8%</span></div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:8%"></div></div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main">
+
+  <!-- DASHBOARD PAGE -->
+  <div class="page active" id="page-dashboard">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+      <div>
+        <h1>MikroTik Network Academy</h1>
+        <p style="margin-top:4px">Master RouterOS with hands-on labs, CLI exercises & real-world scenarios</p>
+      </div>
+      <button class="btn btn-primary" onclick="showPage('labs')">▶ Start Next Lab</button>
+    </div>
+
+    <div class="grid3">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-lessons">1</div>
+        <div class="stat-label">Lessons Completed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-labs">0</div>
+        <div class="stat-label">Labs Finished</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-score">—</div>
+        <div class="stat-label">Quiz Score</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="icon">🚀</span> Learning Path</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="activity-item"><div class="dot" style="background:var(--green)"></div>Module 1: RouterOS Fundamentals <span class="tag beginner" style="margin-left:auto">Beginner</span></div>
+          <div class="activity-item"><div class="dot" style="background:var(--accent)"></div>Module 2: IP Routing & Addressing <span class="tag intermediate" style="margin-left:auto">Inter.</span></div>
+          <div class="activity-item"><div class="dot" style="background:var(--border)"></div>Module 3: Firewall & NAT <span class="tag intermediate" style="margin-left:auto">Inter.</span></div>
+          <div class="activity-item"><div class="dot" style="background:var(--border)"></div>Module 4: VPN & Tunnels <span class="tag advanced" style="margin-left:auto">Adv.</span></div>
+          <div class="activity-item"><div class="dot" style="background:var(--border)"></div>Module 5: QoS & Traffic Shaping <span class="tag advanced" style="margin-left:auto">Adv.</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">🏆</span> Achievements</div>
+        <div class="trophy-row">
+          <div class="trophy">🎓 First Lesson</div>
+          <div class="trophy" style="opacity:.3">🔧 CLI Master</div>
+          <div class="trophy" style="opacity:.3">🌐 IP Wizard</div>
+          <div class="trophy" style="opacity:.3">🛡️ Firewall Pro</div>
+          <div class="trophy" style="opacity:.3">📡 Wireless Guru</div>
+          <div class="trophy" style="opacity:.3">⭐ All Labs Done</div>
+        </div>
+        <p style="margin-top:12px">Complete labs and quizzes to unlock achievements.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">⚡</span> Quick Labs</div>
+      <div class="grid3">
+        <div class="lesson-card" onclick="showPage('labs');loadLab('lab-basic-routing')">
+          <div class="lc-header"><div class="lc-num">1</div><span class="tag beginner">Beginner</span></div>
+          <h3>Basic LAN Routing</h3>
+          <p>Configure two subnets, add static routes and test connectivity.</p>
+          <div class="lc-meta">🕐 15 min · 6 steps</div>
+        </div>
+        <div class="lesson-card" onclick="showPage('labs');loadLab('lab-nat')">
+          <div class="lc-header"><div class="lc-num">2</div><span class="tag beginner">Beginner</span></div>
+          <h3>NAT & Internet Access</h3>
+          <p>Masquerade LAN traffic and enable internet access through WAN.</p>
+          <div class="lc-meta">🕐 20 min · 8 steps</div>
+        </div>
+        <div class="lesson-card" onclick="showPage('labs');loadLab('lab-firewall')">
+          <div class="lc-header"><div class="lc-num">3</div><span class="tag intermediate">Intermediate</span></div>
+          <h3>Firewall Filter Rules</h3>
+          <p>Build a stateful firewall: allow established, drop invalid, protect router.</p>
+          <div class="lc-meta">🕐 25 min · 10 steps</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIALS PAGE -->
+  <div class="page" id="page-tutorials">
+    <h1>Tutorials</h1>
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" placeholder="Search tutorials..." oninput="filterTutorials(this.value)">
+    </div>
+    <div class="grid2" id="tutorial-list">
+      <!-- populated by JS -->
+    </div>
+    <!-- LESSON VIEWER -->
+    <div class="card" id="lesson-viewer" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+        <button class="btn btn-secondary btn-sm" onclick="closeLesson()">← Back</button>
+        <h2 id="lesson-title">Lesson</h2>
+      </div>
+      <div class="tutorial-body" id="lesson-body"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+        <button class="btn btn-primary" onclick="markDone()">Mark Complete ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LABS PAGE -->
+  <div class="page" id="page-labs">
+    <h1>Network Labs</h1>
+    <p>Hands-on labs with virtual topology, step-by-step instructions and CLI exercises.</p>
+
+    <div class="grid2" id="lab-list">
+      <!-- populated by JS -->
+    </div>
+
+    <div class="card" id="lab-viewer" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+        <button class="btn btn-secondary btn-sm" onclick="closeLab()">← Labs</button>
+        <h2 id="lab-title">Lab</h2>
+        <span id="lab-tag" class="tag beginner" style="margin-left:8px"></span>
+      </div>
+      <div id="lab-body"></div>
+    </div>
+  </div>
+
+  <!-- TROUBLESHOOT PAGE -->
+  <div class="page" id="page-troubleshoot">
+    <h1>Troubleshooting Scenarios</h1>
+    <p>Practice diagnosing and fixing real-world MikroTik issues.</p>
+    <div class="grid2" id="ts-list"></div>
+    <div class="card" id="ts-viewer" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+        <button class="btn btn-secondary btn-sm" onclick="closeTS()">← Scenarios</button>
+        <h2 id="ts-title"></h2>
+      </div>
+      <div id="ts-body"></div>
+    </div>
+  </div>
+
+  <!-- QUIZ PAGE -->
+  <div class="page" id="page-quiz">
+    <h1>Knowledge Quiz</h1>
+    <div class="inner-tabs">
+      <div class="inner-tab active" onclick="switchQuizCat('all',this)">All Topics</div>
+      <div class="inner-tab" onclick="switchQuizCat('routing',this)">Routing</div>
+      <div class="inner-tab" onclick="switchQuizCat('firewall',this)">Firewall</div>
+      <div class="inner-tab" onclick="switchQuizCat('wireless',this)">Wireless</div>
+    </div>
+    <div class="card" id="quiz-container"></div>
+  </div>
+
+  <!-- CHEATSHEET PAGE -->
+  <div class="page" id="page-cheatsheet">
+    <h1>CLI Cheatsheet</h1>
+    <div class="inner-tabs">
+      <div class="inner-tab active" onclick="switchCS('basic',this)">Basic</div>
+      <div class="inner-tab" onclick="switchCS('ip',this)">IP / Routes</div>
+      <div class="inner-tab" onclick="switchCS('firewall',this)">Firewall</div>
+      <div class="inner-tab" onclick="switchCS('wireless',this)">Wireless</div>
+      <div class="inner-tab" onclick="switchCS('system',this)">System</div>
+    </div>
+    <div id="cs-body"></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- TERMINAL PANEL -->
+<div id="terminal-panel">
+  <div class="term-header">
+    <button id="term-toggle" onclick="toggleTerminal()">◀</button>
+    <span class="term-title" id="term-title-label">🖥 Terminal</span>
+    <select id="term-device-select" onchange="switchDevice(this.value)">
+      <option value="R1">R1 (Router)</option>
+      <option value="R2">R2 (Router)</option>
+      <option value="SW1">SW1 (CRS Switch)</option>
+      <option value="CHR">CHR (Cloud Router)</option>
+    </select>
+  </div>
+  <div id="terminal"></div>
+  <div class="term-input-row">
+    <span class="term-prompt-label" id="term-prompt">[admin@R1] &gt; </span>
+    <input type="text" id="term-input" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="type command...">
+  </div>
+  <div class="term-hint">Tab: complete · ↑↓: history · Ctrl+L: clear · type <strong>help</strong> for commands</div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const state = {
+  completed: new Set(['intro']),
+  labsDone: new Set(),
+  quizScore: null,
+  device: 'R1',
+  termCollapsed: false,
+  cmdHistory: [],
+  histIdx: -1,
+  currentLesson: null,
+  currentLab: null,
+  currentTS: null,
+  quizCat: 'all',
+  csTab: 'basic',
+};
+
+// ─── DEVICE STATE ────────────────────────────────────────────────────────────
+const deviceState = {
+  R1: {
+    interfaces: {ether1:{status:'up',ip:'192.168.1.1/24',comment:'LAN'},ether2:{status:'up',ip:'10.0.0.1/30',comment:'WAN'},lo0:{status:'up',ip:'127.0.0.1',comment:'loopback'}},
+    routes: [{dst:'0.0.0.0/0',gw:'10.0.0.2',dev:'ether2',dist:1},{dst:'192.168.1.0/24',gw:'',dev:'ether1',dist:0},{dst:'192.168.2.0/24',gw:'192.168.1.2',dev:'ether1',dist:1}],
+    firewall: [{chain:'input',action:'accept',comment:'allow established',state:'established,related'},{chain:'input',action:'drop',comment:'drop invalid',state:'invalid'},{chain:'forward',action:'accept',comment:'allow LAN fwd'}],
+    queues: [],
+    hostname: 'R1',
+    version: '7.15.1',
+  },
+  R2: {
+    interfaces: {ether1:{status:'up',ip:'192.168.2.1/24',comment:'LAN2'},ether2:{status:'up',ip:'10.0.0.2/30',comment:'WAN'}},
+    routes: [{dst:'0.0.0.0/0',gw:'10.0.0.1',dev:'ether2',dist:1},{dst:'192.168.2.0/24',gw:'',dev:'ether1',dist:0}],
+    firewall:[],queues:[],hostname:'R2',version:'7.15.1',
+  },
+  SW1: {
+    interfaces: {ether1:{status:'up',ip:'',comment:'trunk'},ether2:{status:'up',ip:'',comment:'access'},ether3:{status:'up',ip:'',comment:'access'}},
+    routes:[],firewall:[],queues:[],hostname:'SW1-CRS',version:'7.15.1',
+  },
+  CHR: {
+    interfaces: {ether1:{status:'up',ip:'172.16.0.1/24',comment:'mgmt'}},
+    routes:[{dst:'0.0.0.0/0',gw:'172.16.0.254',dev:'ether1',dist:1}],
+    firewall:[],queues:[],hostname:'CHR',version:'7.15.1',
+  },
+};
+
+// ─── TUTORIALS DATA ──────────────────────────────────────────────────────────
+const TUTORIALS = [
+  {id:'intro',title:'Introduction to MikroTik',tag:'beginner',time:'10 min',desc:'What is MikroTik, RouterOS, and when to use it.',icon:'📡',
+   body:`<h2>What is MikroTik?</h2><p>MikroTik is a Latvian company that makes networking hardware and software. Their flagship product is <strong>RouterOS</strong> — a Linux-based operating system optimized for routing, switching, and wireless applications.</p>
+<h2>RouterOS Features</h2><ul><li>Advanced routing (OSPF, BGP, RIP, MPLS)</li><li>Full-featured firewall and NAT</li><li>VPN support (PPTP, L2TP, SSTP, IPsec, WireGuard)</li><li>Quality of Service (QoS) with HTB queuing</li><li>Wireless AP/client with 802.11a/b/g/n/ac/ax</li><li>CAPsMAN centralized AP management</li><li>Netwatch, scripting, scheduler</li></ul>
+<h2>Hardware Lineup</h2><p>MikroTik produces several product families:</p><ul><li><strong>hAP</strong> — home access points</li><li><strong>RB (RouterBoard)</strong> — industrial routers</li><li><strong>CCR (Cloud Core Router)</strong> — high-performance multi-core routers</li><li><strong>CRS (Cloud Router Switch)</strong> — Layer 2/3 managed switches</li><li><strong>CHR (Cloud Hosted Router)</strong> — virtual machine edition</li></ul>
+<h2>Management Interfaces</h2><ul><li><strong>CLI</strong> — SSH or serial console (this course focuses here)</li><li><strong>Winbox</strong> — native Windows GUI application</li><li><strong>WebFig</strong> — browser-based management</li><li><strong>API</strong> — programmatic access via port 8728</li></ul>
+<div class="info">💡 CHR (Cloud Hosted Router) is free for testing up to 1 Mbps throughput and is perfect for labs without physical hardware.</div>
+<h2>First Login</h2><p>Default credentials: <strong>admin</strong> / (blank password). Always change immediately in production!</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/user set admin password=StrongPass123!</div>`},
+
+  {id:'ros-basics',title:'RouterOS CLI Basics',tag:'beginner',time:'15 min',desc:'Navigate the RouterOS menu tree, use Tab completion and get help.',icon:'🖥️',
+   body:`<h2>CLI Navigation</h2><p>RouterOS uses a hierarchical menu structure. Think of it like a file system — each "directory" is a submenu.</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>[admin@MikroTik] > /ip address print</div>
+<h2>Menu Tree</h2><ul><li><code>/ip</code> — IP configuration (address, route, firewall…)</li><li><code>/interface</code> — Physical and virtual interfaces</li><li><code>/routing</code> — OSPF, BGP, RIP</li><li><code>/system</code> — System settings, users, scheduler</li><li><code>/queue</code> — QoS queues</li><li><code>/tool</code> — Diagnostics (ping, traceroute, bandwidth-test)</li></ul>
+<h2>Essential CLI Shortcuts</h2>
+<table class="cs-table"><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody>
+<tr><td>Tab</td><td>Auto-complete command or argument</td></tr>
+<tr><td>?</td><td>Show available sub-commands or parameters</td></tr>
+<tr><td>↑ / ↓</td><td>Navigate command history</td></tr>
+<tr><td>Ctrl+C</td><td>Interrupt / cancel current operation</td></tr>
+<tr><td>Ctrl+W</td><td>Delete previous word</td></tr>
+</tbody></table>
+<h2>Basic Commands</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/system identity print
+/system resource print
+/interface print
+/ip address print
+/ip route print</div>
+<h2>Finding Items by Number</h2><p>Most lists use index numbers. Use <code>print</code> to list, then reference by number:</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip address print
+# Outputs:
+# 0  192.168.1.1/24  ether1
+# 1  10.0.0.1/30     ether2
+
+/ip address remove 1     # remove second entry
+/ip address set 0 address=192.168.1.254/24</div>
+<div class="note">⚠️ In RouterOS 7, you can also use named references and /export to back up config.</div>`},
+
+  {id:'interfaces',title:'Interface Configuration',tag:'beginner',time:'12 min',desc:'Configure Ethernet, VLAN, Bridge and Loopback interfaces.',icon:'🔌',
+   body:`<h2>Viewing Interfaces</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/interface print detail
+/interface ethernet print</div>
+<h2>Naming Interfaces</h2><p>Always give meaningful names — it makes firewall rules and scripts readable:</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/interface set ether1 name=WAN
+/interface set ether2 name=LAN
+/interface set ether3 name=DMZ</div>
+<h2>Bridge Interface</h2><p>A bridge groups multiple ports into one Layer 2 domain (like a switch):</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/interface bridge add name=bridge1 protocol-mode=rstp
+/interface bridge port add bridge=bridge1 interface=ether2
+/interface bridge port add bridge=bridge1 interface=ether3
+/ip address add address=192.168.1.1/24 interface=bridge1</div>
+<h2>VLAN Interface</h2><p>802.1Q tagged VLANs on top of an interface:</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/interface vlan add name=vlan10 vlan-id=10 interface=ether1
+/interface vlan add name=vlan20 vlan-id=20 interface=ether1
+/ip address add address=10.10.10.1/24 interface=vlan10
+/ip address add address=10.20.20.1/24 interface=vlan20</div>
+<h2>Interface Monitoring</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/interface monitor-traffic ether1 once
+/interface ethernet get ether1 rate</div>`},
+
+  {id:'ip-address',title:'IP Addressing',tag:'beginner',time:'10 min',desc:'Add, modify and remove IP addresses on interfaces.',icon:'🌐',
+   body:`<h2>Adding IP Addresses</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip address add address=192.168.1.1/24 interface=ether1 comment="LAN"
+/ip address add address=203.0.113.1/30  interface=ether2 comment="WAN"</div>
+<h2>Listing and Verifying</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip address print
+/ip address print detail where interface=ether1</div>
+<h2>Removing an Address</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip address remove [find address="192.168.1.1/24"]</div>
+<h2>DHCP Client (WAN)</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip dhcp-client add interface=ether2 disabled=no add-default-route=yes</div>
+<h2>DHCP Server (LAN)</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button">/ip pool add name=lan-pool ranges=192.168.1.10-192.168.1.254
+/ip dhcp-server add name=lan interface=ether1 address-pool=lan-pool lease-time=1d
+/ip dhcp-server network add address=192.168.1.0/24 gateway=192.168.1.1 dns-server=8.8.8.8,1.1.1.1</div>`},
+
+  {id:'static-routes',title:'Static Routing',tag:'beginner',time:'15 min',desc:'Default routes, static routes, policy routing, floating routes.',icon:'🗺️',
+   body:`<h2>Default Route</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip route add dst-address=0.0.0.0/0 gateway=203.0.113.2 distance=1 comment="Default GW"</div>
+<h2>Static Route to Remote Network</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip route add dst-address=10.10.20.0/24 gateway=192.168.1.2 distance=1 comment="Remote LAN via R2"</div>
+<h2>Floating / Backup Route</h2><p>Add a second route with higher distance — used only when primary fails:</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip route add dst-address=0.0.0.0/0 gateway=203.0.113.10 distance=10 comment="Backup ISP"</div>
+<h2>Check Routing Table</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip route print
+/ip route print where dst-address="0.0.0.0/0"
+/ip route check 8.8.8.8</div>
+<div class="info">💡 <code>/ip route check</code> shows which route will be used for a given destination — very useful for troubleshooting.</div>`},
+
+  {id:'firewall-basics',title:'Firewall Basics',tag:'intermediate',time:'20 min',desc:'Filter chains, stateful rules, drop policies and address lists.',icon:'🛡️',
+   body:`<h2>Chains Overview</h2><ul><li><strong>input</strong> — traffic destined for the router itself</li><li><strong>output</strong> — traffic originating from the router</li><li><strong>forward</strong> — traffic passing through the router</li></ul>
+<h2>Minimal Secure Firewall</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button">/ip firewall filter
+add chain=input  action=accept connection-state=established,related comment="Allow established"
+add chain=input  action=drop   connection-state=invalid comment="Drop invalid"
+add chain=input  action=accept protocol=icmp comment="Allow ping"
+add chain=input  action=accept in-interface=LAN comment="Allow LAN to router"
+add chain=input  action=drop   comment="Drop all other input"
+
+add chain=forward action=accept connection-state=established,related
+add chain=forward action=drop   connection-state=invalid
+add chain=forward action=accept in-interface=LAN out-interface=WAN comment="LAN to WAN"
+add chain=forward action=drop   comment="Drop all other forward"</div>
+<h2>Address Lists</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip firewall address-list add list=blocked-ips address=192.168.100.5
+/ip firewall filter add chain=forward src-address-list=blocked-ips action=drop</div>
+<div class="warn">⚠️ Always add "allow established" BEFORE the default drop rule — otherwise you'll break existing connections!</div>`},
+
+  {id:'nat',title:'NAT Configuration',tag:'beginner',time:'12 min',desc:'Masquerade, src-nat, dst-nat (port forwarding).',icon:'🔀',
+   body:`<h2>Masquerade (SNAT)</h2><p>The most common rule — allows all LAN clients to share one public IP:</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip firewall nat add chain=srcnat out-interface=WAN action=masquerade comment="Internet access"</div>
+<h2>Static SNAT (fixed IP)</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip firewall nat add chain=srcnat src-address=192.168.1.0/24 out-interface=WAN action=src-nat to-addresses=203.0.113.5</div>
+<h2>Port Forwarding (DNAT)</h2><p>Forward incoming TCP 443 to internal web server:</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip firewall nat add chain=dstnat in-interface=WAN protocol=tcp dst-port=443 action=dst-nat to-addresses=192.168.1.100 to-ports=443 comment="HTTPS server"
+
+/ip firewall nat add chain=dstnat in-interface=WAN protocol=tcp dst-port=2222 action=dst-nat to-addresses=192.168.1.50 to-ports=22 comment="SSH bastion"</div>
+<h2>Verify NAT</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip firewall nat print stats
+/ip firewall connection print</div>`},
+
+  {id:'queues',title:'Simple Queues (Bandwidth)',tag:'intermediate',time:'18 min',desc:'Limit upload/download per IP, per subnet with burst.',icon:'⏱️',
+   body:`<h2>Limit a Single Client</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/queue simple add name=client1 target=192.168.1.10/32 max-limit=10M/5M comment="Client 10Mbps down/5Mbps up"</div>
+<h2>Limit Entire Subnet</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/queue simple add name=lan-total target=192.168.1.0/24 max-limit=100M/50M comment="Total LAN bandwidth"</div>
+<h2>Burst Configuration</h2><p>Allow short bursts above limit:</p>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/queue simple add name=burst-client target=192.168.1.20/32 max-limit=10M/5M burst-limit=30M/15M burst-threshold=6M/3M burst-time=8s/8s</div>
+<h2>Monitor Queue</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/queue simple print stats
+/queue simple monitor 0</div>`},
+
+  {id:'vpn',title:'VPN — L2TP/IPsec',tag:'intermediate',time:'25 min',desc:'Set up L2TP server with IPsec encryption for remote access.',icon:'🔐',
+   body:`<h2>L2TP Server Setup</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/interface l2tp-server server set enabled=yes use-ipsec=yes ipsec-secret=SharedSecret123</div>
+<h2>Create VPN User</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ppp secret add name=vpnuser1 password=UserPass123 service=l2tp local-address=10.0.0.1 remote-address=10.0.0.2</div>
+<h2>IP Pool for VPN Clients</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip pool add name=vpn-pool ranges=10.10.10.2-10.10.10.20
+/ppp profile add name=vpn-profile local-address=10.10.10.1 remote-address=vpn-pool dns-server=8.8.8.8</div>
+<h2>Firewall for VPN</h2>
+<div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>/ip firewall filter add chain=input protocol=udp dst-port=1701,500,4500 action=accept comment="L2TP+IPsec"
+/ip firewall filter add chain=input protocol=ipsec-esp action=accept</div>`},
+];
+
+// ─── LABS DATA ───────────────────────────────────────────────────────────────
+const LABS = [
+  {id:'lab-basic-routing',title:'Basic LAN Routing',tag:'beginner',time:'15 min',desc:'Configure static routes between two subnets.',icon:'🗺️',
+   topology:{
+     devices:[
+       {id:'pc1',label:'PC1',icon:'💻',color:'#1f6feb',x:6,y:40,ip:'192.168.1.10'},
+       {id:'r1',label:'R1',icon:'🔴',color:'#ff6600',x:30,y:40,ip:'192.168.1.1\n10.0.0.1'},
+       {id:'r2',label:'R2',icon:'🔵',color:'#0078ff',x:60,y:40,ip:'10.0.0.2\n192.168.2.1'},
+       {id:'pc2',label:'PC2',icon:'💻',color:'#1f6feb',x:85,y:40,ip:'192.168.2.10'},
+     ],
+     links:[['pc1','r1'],['r1','r2'],['r2','pc2']],
+   },
+   steps:[
+     {title:'Assign IP on R1 LAN interface',cmd:'/ip address add address=192.168.1.1/24 interface=ether1'},
+     {title:'Assign IP on R1 WAN (link to R2)',cmd:'/ip address add address=10.0.0.1/30 interface=ether2'},
+     {title:'Assign IP on R2 WAN (link to R1)',cmd:'/ip address add address=10.0.0.2/30 interface=ether2'},
+     {title:'Assign IP on R2 LAN interface',cmd:'/ip address add address=192.168.2.1/24 interface=ether1'},
+     {title:'Add static route on R1 → R2\'s LAN',cmd:'/ip route add dst-address=192.168.2.0/24 gateway=10.0.0.2'},
+     {title:'Add static route on R2 → R1\'s LAN',cmd:'/ip route add dst-address=192.168.1.0/24 gateway=10.0.0.1'},
+     {title:'Verify routing table',cmd:'/ip route print'},
+     {title:'Test connectivity (ping from R1)',cmd:'/tool ping 192.168.2.1 count=4'},
+   ]},
+
+  {id:'lab-nat',title:'NAT & Internet Access',tag:'beginner',time:'20 min',desc:'Enable internet access through masquerade NAT.',icon:'🔀',
+   topology:{
+     devices:[
+       {id:'lan1',label:'LAN PC',icon:'💻',color:'#1f6feb',x:6,y:40,ip:'192.168.1.10'},
+       {id:'r1',label:'R1',icon:'🔴',color:'#ff6600',x:35,y:40,ip:'192.168.1.1/WAN'},
+       {id:'isp',label:'ISP',icon:'🌐',color:'#444',x:65,y:40,ip:'203.0.113.0/24'},
+       {id:'net',label:'Internet',icon:'🌍',color:'#333',x:88,y:40,ip:'8.8.8.8'},
+     ],
+     links:[['lan1','r1'],['r1','isp'],['isp','net']],
+   },
+   steps:[
+     {title:'Configure LAN interface',cmd:'/ip address add address=192.168.1.1/24 interface=ether1 comment=LAN'},
+     {title:'Configure DHCP Client on WAN',cmd:'/ip dhcp-client add interface=ether2 add-default-route=yes disabled=no'},
+     {title:'Verify WAN got an IP',cmd:'/ip address print'},
+     {title:'Add masquerade NAT rule',cmd:'/ip firewall nat add chain=srcnat out-interface=ether2 action=masquerade'},
+     {title:'Set DNS servers',cmd:'/ip dns set servers=8.8.8.8,1.1.1.1 allow-remote-requests=no'},
+     {title:'Setup DHCP server for LAN',cmd:'/ip pool add name=pool ranges=192.168.1.10-192.168.1.200\n/ip dhcp-server add name=lan interface=ether1 address-pool=pool\n/ip dhcp-server network add address=192.168.1.0/24 gateway=192.168.1.1 dns-server=8.8.8.8'},
+     {title:'Test internet from R1',cmd:'/tool ping 8.8.8.8 count=3'},
+     {title:'Check NAT counters',cmd:'/ip firewall nat print stats'},
+   ]},
+
+  {id:'lab-firewall',title:'Stateful Firewall',tag:'intermediate',time:'25 min',desc:'Build a complete stateful firewall policy.',icon:'🛡️',
+   topology:{
+     devices:[
+       {id:'lan',label:'LAN',icon:'🖥️',color:'#1f6feb',x:5,y:40,ip:'192.168.1.0/24'},
+       {id:'r1',label:'R1',icon:'🔴',color:'#ff6600',x:35,y:40,ip:'Router'},
+       {id:'dmz',label:'DMZ',icon:'🌐',color:'#39d353',x:35,y:75,ip:'10.0.10.0/24'},
+       {id:'wan',label:'Internet',icon:'🌍',color:'#444',x:72,y:40,ip:'0.0.0.0/0'},
+     ],
+     links:[['lan','r1'],['r1','dmz'],['r1','wan']],
+   },
+   steps:[
+     {title:'Clear default firewall (careful!)',cmd:'/ip firewall filter remove [find]'},
+     {title:'Allow established/related (INPUT)',cmd:'/ip firewall filter add chain=input action=accept connection-state=established,related comment="Allow established"'},
+     {title:'Drop invalid connections (INPUT)',cmd:'/ip firewall filter add chain=input action=drop connection-state=invalid comment="Drop invalid"'},
+     {title:'Allow ICMP ping (INPUT)',cmd:'/ip firewall filter add chain=input action=accept protocol=icmp comment="Allow ICMP"'},
+     {title:'Allow Winbox/SSH from LAN only (INPUT)',cmd:'/ip firewall filter add chain=input action=accept in-interface=ether1 comment="Allow LAN management"'},
+     {title:'Drop all other input (INPUT)',cmd:'/ip firewall filter add chain=input action=drop comment="Drop rest of input"'},
+     {title:'Allow established/related (FORWARD)',cmd:'/ip firewall filter add chain=forward action=accept connection-state=established,related'},
+     {title:'Allow LAN→WAN forwarding (FORWARD)',cmd:'/ip firewall filter add chain=forward action=accept in-interface=ether1 out-interface=ether2'},
+     {title:'Allow DMZ→WAN (FORWARD)',cmd:'/ip firewall filter add chain=forward action=accept in-interface=ether3 out-interface=ether2 comment="DMZ internet"'},
+     {title:'Drop all other forward (FORWARD)',cmd:'/ip firewall filter add chain=forward action=drop comment="Drop rest"'},
+   ]},
+
+  {id:'lab-vlan',title:'VLAN Segmentation',tag:'intermediate',time:'30 min',desc:'Create VLANs for different departments with inter-VLAN routing.',icon:'🔌',
+   topology:{
+     devices:[
+       {id:'sw1',label:'SW1',icon:'🔲',color:'#555',x:45,y:10,ip:'Switch'},
+       {id:'r1',label:'R1 (Router-on-stick)',icon:'🔴',color:'#ff6600',x:45,y:45,ip:'Trunk'},
+       {id:'vl10',label:'VLAN10\nIT Dept',icon:'💻',color:'#1f6feb',x:15,y:75,ip:'10.10.10.0/24'},
+       {id:'vl20',label:'VLAN20\nHR Dept',icon:'💻',color:'#8957e5',x:45,y:75,ip:'10.20.20.0/24'},
+       {id:'vl30',label:'VLAN30\nGuest',icon:'💻',color:'#3fb950',x:75,y:75,ip:'10.30.30.0/24'},
+     ],
+     links:[['sw1','r1'],['sw1','vl10'],['sw1','vl20'],['sw1','vl30']],
+   },
+   steps:[
+     {title:'Create VLAN interfaces on trunk port',cmd:'/interface vlan add name=vlan10 vlan-id=10 interface=ether1\n/interface vlan add name=vlan20 vlan-id=20 interface=ether1\n/interface vlan add name=vlan30 vlan-id=30 interface=ether1'},
+     {title:'Add IPs to VLAN interfaces',cmd:'/ip address add address=10.10.10.1/24 interface=vlan10\n/ip address add address=10.20.20.1/24 interface=vlan20\n/ip address add address=10.30.30.1/24 interface=vlan30'},
+     {title:'DHCP pools per VLAN',cmd:'/ip pool add name=vlan10-pool ranges=10.10.10.10-10.10.10.254\n/ip pool add name=vlan20-pool ranges=10.20.20.10-10.20.20.254\n/ip pool add name=vlan30-pool ranges=10.30.30.10-10.30.30.254'},
+     {title:'DHCP servers per VLAN',cmd:'/ip dhcp-server add name=vlan10-srv interface=vlan10 address-pool=vlan10-pool\n/ip dhcp-server add name=vlan20-srv interface=vlan20 address-pool=vlan20-pool\n/ip dhcp-server add name=vlan30-srv interface=vlan30 address-pool=vlan30-pool'},
+     {title:'Block Guest VLAN from reaching internal VLANs',cmd:'/ip firewall filter add chain=forward action=drop in-interface=vlan30 dst-address=10.10.10.0/24 comment="Guest cannot reach IT"\n/ip firewall filter add chain=forward action=drop in-interface=vlan30 dst-address=10.20.20.0/24 comment="Guest cannot reach HR"'},
+     {title:'Verify VLAN routing',cmd:'/ip route print\n/ip address print'},
+   ]},
+
+  {id:'lab-ospf',title:'OSPF Dynamic Routing',tag:'advanced',time:'35 min',desc:'Configure OSPF area 0 between three routers.',icon:'🔄',
+   topology:{
+     devices:[
+       {id:'r1',label:'R1',icon:'🔴',color:'#ff6600',x:15,y:45,ip:'1.1.1.1 (RID)'},
+       {id:'r2',label:'R2',icon:'🔵',color:'#0078ff',x:50,y:15,ip:'2.2.2.2 (RID)'},
+       {id:'r3',label:'R3',icon:'🟢',color:'#39d353',x:80,y:45,ip:'3.3.3.3 (RID)'},
+     ],
+     links:[['r1','r2'],['r2','r3'],['r1','r3']],
+   },
+   steps:[
+     {title:'Set loopback/router-id on R1',cmd:'/ip address add address=1.1.1.1/32 interface=lo\n/routing ospf instance add name=default router-id=1.1.1.1'},
+     {title:'Configure OSPF on R1',cmd:'/routing ospf area add name=backbone area-id=0.0.0.0\n/routing ospf interface-template add interfaces=ether1 area=backbone\n/routing ospf interface-template add interfaces=ether2 area=backbone'},
+     {title:'Set loopback/router-id on R2',cmd:'/ip address add address=2.2.2.2/32 interface=lo\n/routing ospf instance add name=default router-id=2.2.2.2\n/routing ospf area add name=backbone area-id=0.0.0.0\n/routing ospf interface-template add interfaces=all area=backbone'},
+     {title:'Set loopback/router-id on R3',cmd:'/ip address add address=3.3.3.3/32 interface=lo\n/routing ospf instance add name=default router-id=3.3.3.3\n/routing ospf area add name=backbone area-id=0.0.0.0\n/routing ospf interface-template add interfaces=all area=backbone'},
+     {title:'Verify OSPF neighbors',cmd:'/routing ospf neighbor print'},
+     {title:'Check OSPF routes',cmd:'/ip route print where routing-table=main protocol=ospf'},
+   ]},
+
+  {id:'lab-vpn',title:'Site-to-Site VPN (IPsec)',tag:'advanced',time:'40 min',desc:'Tunnel two offices over the internet with IPsec.',icon:'🔐',
+   topology:{
+     devices:[
+       {id:'office1',label:'Office 1\nLAN',icon:'🏢',color:'#1f6feb',x:5,y:40,ip:'192.168.1.0/24'},
+       {id:'r1',label:'R1',icon:'🔴',color:'#ff6600',x:25,y:40,ip:'203.0.113.1'},
+       {id:'inet',label:'Internet',icon:'🌐',color:'#555',x:50,y:40,ip:''},
+       {id:'r2',label:'R2',icon:'🔵',color:'#0078ff',x:75,y:40,ip:'203.0.113.2'},
+       {id:'office2',label:'Office 2\nLAN',icon:'🏢',color:'#8957e5',x:90,y:40,ip:'192.168.2.0/24'},
+     ],
+     links:[['office1','r1'],['r1','inet'],['inet','r2'],['r2','office2']],
+   },
+   steps:[
+     {title:'Create IPsec proposal on R1',cmd:'/ip ipsec proposal add name=ipsec-prop auth-algorithms=sha256 enc-algorithms=aes-256-cbc pfs-group=modp2048'},
+     {title:'Create IPsec peer on R1 (points to R2)',cmd:'/ip ipsec peer add address=203.0.113.2/32 exchange-mode=ike2 name=r2-peer'},
+     {title:'Create IPsec identity/profile on R1',cmd:'/ip ipsec profile add name=ipsec-prof enc-algorithm=aes-256\n/ip ipsec identity add peer=r2-peer auth-method=pre-shared-key secret=S3cr3tK3y!!'},
+     {title:'Define IPsec policy on R1',cmd:'/ip ipsec policy add src-address=192.168.1.0/24 dst-address=192.168.2.0/24 peer=r2-peer proposal=ipsec-prop tunnel=yes action=encrypt'},
+     {title:'Mirror config on R2 (swap addresses)',cmd:'/ip ipsec peer add address=203.0.113.1/32 exchange-mode=ike2 name=r1-peer\n/ip ipsec identity add peer=r1-peer auth-method=pre-shared-key secret=S3cr3tK3y!!\n/ip ipsec policy add src-address=192.168.2.0/24 dst-address=192.168.1.0/24 peer=r1-peer proposal=ipsec-prop tunnel=yes action=encrypt'},
+     {title:'Add static routes for VPN traffic',cmd:'/ip route add dst-address=192.168.2.0/24 gateway=203.0.113.2\n# On R2:\n/ip route add dst-address=192.168.1.0/24 gateway=203.0.113.1'},
+     {title:'Verify IPsec SA',cmd:'/ip ipsec active-peers print\n/ip ipsec installed-sa print'},
+   ]},
+
+  {id:'lab-bandwidth',title:'QoS & Traffic Shaping',tag:'advanced',time:'30 min',desc:'HTB queues, PCQ fairness and traffic prioritization.',icon:'📊',
+   topology:{
+     devices:[
+       {id:'clients',label:'LAN Clients',icon:'💻',color:'#1f6feb',x:5,y:40,ip:'192.168.1.0/24'},
+       {id:'r1',label:'R1',icon:'🔴',color:'#ff6600',x:50,y:40,ip:'QoS Engine'},
+       {id:'wan',label:'ISP 100Mbps',icon:'🌐',color:'#555',x:90,y:40,ip:''},
+     ],
+     links:[['clients','r1'],['r1','wan']],
+   },
+   steps:[
+     {title:'Create parent queue (total WAN speed)',cmd:'/queue tree add name=WAN-out parent=ether2 max-limit=100M'},
+     {title:'Create priority classes',cmd:'/queue tree add name=voip parent=WAN-out priority=1 max-limit=10M limit-at=5M\n/queue tree add name=browsing parent=WAN-out priority=4 max-limit=80M\n/queue tree add name=p2p parent=WAN-out priority=8 max-limit=20M limit-at=5M'},
+     {title:'Mark VoIP traffic with mangle',cmd:'/ip firewall mangle add chain=prerouting protocol=udp dst-port=5060,10000-20000 action=mark-connection new-connection-mark=voip-conn\n/ip firewall mangle add chain=prerouting connection-mark=voip-conn action=mark-packet new-packet-mark=voip-pkt'},
+     {title:'Assign marks to queues',cmd:'/queue tree set voip packet-mark=voip-pkt\n/queue tree set p2p packet-mark=p2p-pkt'},
+     {title:'PCQ for fair per-user sharing',cmd:'/queue type add name=pcq-down kind=pcq pcq-classifier=dst-address\n/queue type add name=pcq-up kind=pcq pcq-classifier=src-address\n/queue simple add name=fair-download target=192.168.1.0/24 max-limit=80M/40M queue=pcq-down/pcq-up'},
+     {title:'Monitor queues',cmd:'/queue tree print stats\n/queue simple print stats'},
+   ]},
+
+  {id:'lab-wireless',title:'Wireless AP + CAPsMAN',tag:'intermediate',time:'25 min',desc:'Set up a wireless AP and manage it with CAPsMAN.',icon:'📶',
+   topology:{
+     devices:[
+       {id:'cap1',label:'CAP1\n(AP)',icon:'📶',color:'#ff6600',x:20,y:40,ip:'192.168.1.2'},
+       {id:'caps',label:'CAPsMAN\nController',icon:'🏢',color:'#0078ff',x:60,y:40,ip:'192.168.1.1'},
+       {id:'clients',label:'WiFi\nClients',icon:'📱',color:'#555',x:20,y:75,ip:'DHCP'},
+     ],
+     links:[['cap1','caps'],['cap1','clients']],
+   },
+   steps:[
+     {title:'Enable CAPsMAN on controller',cmd:'/caps-man manager set enabled=yes'},
+     {title:'Create CAPsMAN datapath',cmd:'/caps-man datapath add name=dp1 local-forwarding=no'},
+     {title:'Create security profile',cmd:'/caps-man security add name=sec1 authentication-types=wpa2-psk encryption=aes-ccm passphrase=WiFiPass123'},
+     {title:'Create channel configuration',cmd:'/caps-man channel add name=ch1 band=2ghz-b/g/n frequency=2437 width=20'},
+     {title:'Create CAP configuration',cmd:'/caps-man configuration add name=cfg1 ssid="MikroTik-Lab" security=sec1 channel=ch1 datapath=dp1'},
+     {title:'Enable CAP on access point',cmd:'/interface wireless cap set enabled=yes interfaces=wlan1 caps-man-addresses=192.168.1.1'},
+     {title:'Verify CAP connected to CAPsMAN',cmd:'/caps-man remote-cap print\n/caps-man registration-table print'},
+   ]},
+];
+
+// ─── TROUBLESHOOT SCENARIOS ──────────────────────────────────────────────────
+const TS_SCENARIOS = [
+  {id:'ts-no-internet',title:'No Internet Access',tag:'beginner',icon:'🌐',
+   problem:'Clients on 192.168.1.0/24 cannot reach the internet. They can ping the gateway (192.168.1.1) but not 8.8.8.8.',
+   symptoms:['Ping to 192.168.1.1: SUCCESS','Ping to 8.8.8.8: FAIL','DNS resolution fails','Web browsing shows "no connection"'],
+   steps:[
+     {q:'Is there a default route?',cmd:'/ip route print where dst-address="0.0.0.0/0"',hint:'Missing default route → no way to reach internet'},
+     {q:'Does the WAN interface have an IP?',cmd:'/ip address print',hint:'WAN without IP means DHCP may have failed'},
+     {q:'Is there a NAT masquerade rule?',cmd:'/ip firewall nat print',hint:'Without masquerade, private IPs cannot reach internet'},
+     {q:'Check DNS settings',cmd:'/ip dns print',hint:'Bad DNS = can ping IPs but not domain names'},
+     {q:'Test routing from router',cmd:'/tool ping 8.8.8.8 count=3 src-address=<WAN-IP>',hint:'If this works, problem is NAT'},
+   ],
+   solution:'Most likely cause: missing masquerade rule or default route. Fix:\n/ip firewall nat add chain=srcnat out-interface=WAN action=masquerade\n/ip route add dst-address=0.0.0.0/0 gateway=<ISP-GW>'},
+
+  {id:'ts-high-cpu',title:'High CPU Usage (100%)',tag:'intermediate',icon:'⚡',
+   problem:'Router CPU is at 100%, causing packet drops, latency spikes, and management slowness.',
+   symptoms:['CPU: 100% constantly','SSH/Winbox very slow or times out','Latency spikes to 500ms+','Some connections dropping'],
+   steps:[
+     {q:'Identify processes consuming CPU',cmd:'/system resource monitor once\n/process print',hint:'Look for fasttrack not working, or connection tracking overflow'},
+     {q:'Check connection tracking count',cmd:'/ip firewall connection print count-only',hint:'High count (>100k) strains CPU. Enable connection tracking limits.'},
+     {q:'Check if FastTrack is active',cmd:'/ip firewall filter print where comment~"fasttrack"',hint:'FastTrack offloads routing from CPU'},
+     {q:'Look for DDoS/flood attack',cmd:'/tool sniffer quick\n/ip firewall connection print',hint:'Many connections from single IP = attack'},
+     {q:'Enable FastTrack if missing',cmd:'/ip firewall filter add chain=forward action=fasttrack-connection connection-state=established,related place-before=0',hint:''},
+   ],
+   solution:'Enable FastTrack, tune connection tracking limits, add rate-limiting for new connections:\n/ip firewall filter add chain=input protocol=tcp dst-port=22 connection-limit=3,32 action=drop comment="SSH brute force limit"'},
+
+  {id:'ts-slow-wifi',title:'Slow WiFi Speeds',tag:'intermediate',icon:'📶',
+   problem:'Wireless clients experience 5-10 Mbps speeds even though ISP provides 100 Mbps.',
+   symptoms:['WiFi: 5-10 Mbps download','Wired: 95 Mbps download','Signal strength: -45 dBm (good)','Multiple clients affected'],
+   steps:[
+     {q:'Check wireless channel utilization',cmd:'/interface wireless scan wlan1',hint:'High utilization or interference on channel → change channel'},
+     {q:'Check connection bitrate',cmd:'/interface wireless registration-table print detail',hint:'Low TX rate means interference or weak signal'},
+     {q:'Verify 802.11n/ac mode',cmd:'/interface wireless print detail',hint:'Running in 802.11b/g mode limits to ~54 Mbps'},
+     {q:'Check for channel width',cmd:'/interface wireless get wlan1 channel-width',hint:'20MHz width halves capacity vs 40MHz'},
+     {q:'Check queue on wireless',cmd:'/queue simple print',hint:'A queue limiting the wireless interface'},
+   ],
+   solution:'Change to 5GHz, enable 802.11n with 40MHz channel, select a clean channel:\n/interface wireless set wlan1 band=5ghz-a/n/ac channel-width=20/40/80mhz-Ceee frequency=auto'},
+
+  {id:'ts-vpn-fail',title:'VPN Tunnel Not Establishing',tag:'advanced',icon:'🔐',
+   problem:'IPsec site-to-site tunnel shows "no phase2" — traffic is not being encrypted.',
+   symptoms:['Ping to remote site fails','IPsec active-peers shows no entries','Firewall log shows IKE packets'],
+   steps:[
+     {q:'Check IPsec peer status',cmd:'/ip ipsec active-peers print',hint:'Empty = phase 1 failed'},
+     {q:'Check IPsec installed SAs',cmd:'/ip ipsec installed-sa print',hint:'Empty = phase 2 failed'},
+     {q:'Verify pre-shared key matches',cmd:'/ip ipsec identity print',hint:'PSK mismatch is #1 cause of IKE failure'},
+     {q:'Check firewall allows IKE/ESP',cmd:'/ip firewall filter print where dst-port=500,4500',hint:'UDP 500,4500 must be open for IKE'},
+     {q:'Check IPsec log',cmd:'/log print where topics~"ipsec"',hint:'Look for "invalid id" or "no proposal chosen"'},
+   ],
+   solution:'Verify PSK matches on both sides, allow UDP 500/4500/ESP:\n/ip firewall filter add chain=input protocol=udp dst-port=500,4500 action=accept\n/ip firewall filter add chain=input protocol=ipsec-esp action=accept'},
+
+  {id:'ts-routing-loop',title:'Routing Loop',tag:'advanced',icon:'🔄',
+   problem:'Traceroute shows packets bouncing between two routers indefinitely. TTL expires.',
+   symptoms:['Traceroute loops between R1 and R2','High CPU on both routers','Traffic never reaches destination'],
+   steps:[
+     {q:'Run traceroute to destination',cmd:'/tool traceroute 8.8.8.8',hint:'Identify which two hops are looping'},
+     {q:'Check routing tables on both routers',cmd:'/ip route print',hint:'Both routers may have wrong next-hop pointing to each other'},
+     {q:'Check for duplicate default routes',cmd:'/ip route print where dst-address="0.0.0.0/0"',hint:'Two default routes with same distance can cause asymmetric routing'},
+     {q:'Verify next-hop reachability',cmd:'/tool ping <next-hop-ip>',hint:'Can the router actually reach the gateway?'},
+   ],
+   solution:'Fix overlapping or recursive routes. Ensure only one router has the default route to ISP, or use route distances to prevent loops.'},
+
+  {id:'ts-dhcp-fail',title:'DHCP Clients Get No IP',tag:'beginner',icon:'🖥️',
+   problem:'New clients cannot get an IP address via DHCP. They fall back to APIPA (169.254.x.x).',
+   symptoms:['Client IP: 169.254.x.x','DHCP server appears configured','Other clients work fine'],
+   steps:[
+     {q:'Check DHCP server status',cmd:'/ip dhcp-server print',hint:'Is it disabled? Wrong interface?'},
+     {q:'Check address pool',cmd:'/ip pool print',hint:'Is the pool exhausted?'},
+     {q:'Check DHCP leases',cmd:'/ip dhcp-server lease print',hint:'Is pool full? Are there expired leases not releasing?'},
+     {q:'Verify interface assignment',cmd:'/ip dhcp-server get 0 interface',hint:'Server must be on the same interface as clients'},
+     {q:'Check firewall not blocking DHCP',cmd:'/ip firewall filter print where protocol=udp',hint:'UDP 67/68 must not be blocked'},
+   ],
+   solution:'Check pool range, clear expired leases:\n/ip dhcp-server lease remove [find status=waiting]\n# Or expand the pool:\n/ip pool set pool1 ranges=192.168.1.10-192.168.1.250'},
+];
+
+// ─── QUIZ DATA ───────────────────────────────────────────────────────────────
+const QUIZ_DATA = [
+  {cat:'routing',q:'What is the default administrative distance for a static route in RouterOS?',opts:['1','5','10','110'],ans:0,exp:'Static routes have a distance of 1 by default. OSPF uses 110.'},
+  {cat:'routing',q:'Which command shows only OSPF-learned routes?',opts:['/ip route print where protocol=ospf','/routing ospf route print','/ip route print ospf','/routing print ospf-routes'],ans:0,exp:'/ip route print where protocol=ospf filters routes by source protocol.'},
+  {cat:'firewall',q:'In the "forward" chain, which traffic is processed?',opts:['Traffic passing through the router','Traffic destined to router itself','Traffic from router to internet','LAN broadcast traffic'],ans:0,exp:'The forward chain handles traffic being routed through the device — not for or from the router.'},
+  {cat:'firewall',q:'What does "connection-state=established,related" mean in a firewall rule?',opts:['Allow traffic for existing sessions','Allow new TCP connections','Reject SYN packets','Match UDP traffic only'],ans:0,exp:'This matches packets belonging to already-established connections and related traffic like ICMP error replies.'},
+  {cat:'routing',q:'A floating static route has distance=100. When is it used?',opts:['Only when primary routes fail','Always, regardless of others','Only with OSPF enabled','Never — invalid config'],ans:0,exp:'Higher distance routes are only installed in the routing table if lower-distance routes to the same prefix fail.'},
+  {cat:'firewall',q:'What is the purpose of "masquerade" in a NAT rule?',opts:['Replace source IP with router WAN IP dynamically','Encrypt outgoing packets','Rate-limit outgoing traffic','Block incoming connections'],ans:0,exp:'Masquerade performs SNAT, translating private source IPs to the router\'s WAN IP for internet access.'},
+  {cat:'wireless',q:'Which frequency band typically has better range but lower throughput?',opts:['2.4 GHz','5 GHz','6 GHz','60 GHz'],ans:0,exp:'2.4 GHz penetrates walls better but is more congested. 5 GHz has higher throughput but shorter range.'},
+  {cat:'wireless',q:'What is CAPsMAN in MikroTik?',opts:['Centralized AP management system','A type of VPN tunnel','A wireless security protocol','A routing protocol'],ans:0,exp:'CAPsMAN (Controlled AP system Manager) allows centralizing management of multiple APs from one controller.'},
+  {cat:'routing',q:'What does /ip route check do?',opts:['Shows which route matches a destination','Verifies route config syntax','Tests route with ICMP','Checks routing table integrity'],ans:0,exp:'/ip route check <ip> shows which routing table entry would be used to reach that address.'},
+  {cat:'firewall',q:'What is the difference between DROP and REJECT in firewall actions?',opts:['DROP silently discards; REJECT sends ICMP unreachable','Both do the same thing','REJECT is faster','DROP sends RST; REJECT discards'],ans:0,exp:'DROP silently discards packets (attacker gets no feedback). REJECT sends back an error notification to the sender.'},
+];
+
+// ─── CHEATSHEET DATA ─────────────────────────────────────────────────────────
+const CS_DATA = {
+  basic:[
+    ['/system identity print','Show router hostname'],
+    ['/system resource print','CPU, RAM, uptime, ROS version'],
+    ['/system clock print','Show system time'],
+    ['/system reboot','Reboot the router'],
+    ['/system shutdown','Power off'],
+    ['/system backup save name=backup1','Save config backup'],
+    ['/system backup load name=backup1','Restore config backup'],
+    ['/export file=config','Export full config as text'],
+    ['/import file=config.rsc','Import config from file'],
+    ['/log print','Show system log'],
+    ['/log print follow','Follow log in real time'],
+    ['/user print','List users'],
+    ['/user add name=john password=P@ss group=full','Add admin user'],
+    ['/interface print','List all interfaces'],
+    ['/interface monitor-traffic ether1 once','Interface stats (once)'],
+    ['/tool bandwidth-test 192.168.1.2','Run bandwidth test to host'],
+    ['/tool ping 8.8.8.8 count=5','Ping with 5 packets'],
+    ['/tool traceroute 8.8.8.8','Traceroute to host'],
+  ],
+  ip:[
+    ['/ip address print','List all IP addresses'],
+    ['/ip address add address=192.168.1.1/24 interface=ether1','Add IP to interface'],
+    ['/ip address remove [find interface=ether1]','Remove IPs on interface'],
+    ['/ip route print','Show routing table'],
+    ['/ip route print where active=yes','Show only active routes'],
+    ['/ip route check 8.8.8.8','Show which route matches IP'],
+    ['/ip route add dst-address=0.0.0.0/0 gateway=1.2.3.4','Add default route'],
+    ['/ip dhcp-client print','Show DHCP client status'],
+    ['/ip dhcp-server print','Show DHCP servers'],
+    ['/ip dhcp-server lease print','Show DHCP leases'],
+    ['/ip dns print','Show DNS settings'],
+    ['/ip dns cache print','Show DNS cache'],
+    ['/ip arp print','Show ARP table'],
+    ['/ip pool print','Show IP pools'],
+  ],
+  firewall:[
+    ['/ip firewall filter print','List filter rules'],
+    ['/ip firewall nat print','List NAT rules'],
+    ['/ip firewall mangle print','List mangle rules'],
+    ['/ip firewall connection print','Show active connections'],
+    ['/ip firewall connection print count-only','Count connections'],
+    ['/ip firewall address-list print','Show address lists'],
+    ['/ip firewall filter add chain=input action=drop','Add drop rule'],
+    ['/ip firewall nat add chain=srcnat out-interface=WAN action=masquerade','Add masquerade'],
+    ['/ip firewall filter move 5 destination=0','Move rule 5 to top'],
+    ['/ip firewall filter enable 0','Enable rule 0'],
+    ['/ip firewall filter disable 0','Disable rule 0'],
+    ['/ip firewall filter print stats','Show rule hit counters'],
+    ['/ip firewall filter reset-counters','Reset hit counters'],
+  ],
+  wireless:[
+    ['/interface wireless print','List wireless interfaces'],
+    ['/interface wireless print detail','Detailed wireless info'],
+    ['/interface wireless registration-table print','Show connected clients'],
+    ['/interface wireless scan wlan1','Scan for nearby APs'],
+    ['/interface wireless set wlan1 ssid=MyWiFi','Set SSID'],
+    ['/interface wireless set wlan1 band=2ghz-b/g/n','Set 802.11 mode'],
+    ['/interface wireless set wlan1 frequency=auto','Auto-select channel'],
+    ['/interface wireless security-profiles print','List security profiles'],
+    ['/interface wireless security-profiles add name=sp1 authentication-types=wpa2-psk mode=dynamic-keys wpa2-pre-shared-key=pass','Create WPA2 profile'],
+    ['/caps-man remote-cap print','List managed APs'],
+    ['/caps-man registration-table print','Show CAPsMAN clients'],
+  ],
+  system:[
+    ['/system watchdog set automatic-supout=yes watch-address=8.8.8.8','Enable watchdog'],
+    ['/tool netwatch add host=8.8.8.8 interval=10s up-script=":log info Internet-UP" down-script=":log error Internet-DOWN"','Monitor host'],
+    ['/system scheduler add name=daily-backup start-time=00:00 interval=1d on-event="/system backup save name=auto"','Schedule backup'],
+    ['/system script add name=myscript source=":log info Hello"','Create script'],
+    ['/system script run myscript','Run a script'],
+    ['/ip service set ssh port=2222','Change SSH port'],
+    ['/ip service disable telnet,ftp,api','Disable insecure services'],
+    ['/snmp set enabled=yes community=public','Enable SNMP'],
+    ['/ip cloud set ddns-enabled=yes','Enable MikroTik DDNS'],
+    ['/certificate print','List certificates'],
+  ],
+};
+
+// ─── TERMINAL EMULATOR ───────────────────────────────────────────────────────
+function termWrite(text, cls='output') {
+  const t = document.getElementById('terminal');
+  const div = document.createElement('div');
+  div.className = 'term-line ' + cls;
+  div.textContent = text;
+  t.appendChild(div);
+  t.scrollTop = t.scrollHeight;
+}
+function termClear(){document.getElementById('terminal').innerHTML='';}
+function termPrompt(){
+  return `[admin@${state.device}] > `;
+}
+
+const CMD_HANDLERS = {
+  'help': () => {
+    termWrite('Available commands:','info');
+    termWrite('  /ip address print         - List IP addresses','output');
+    termWrite('  /ip route print           - Show routing table','output');
+    termWrite('  /interface print          - List interfaces','output');
+    termWrite('  /ip firewall filter print - List firewall rules','output');
+    termWrite('  /ip firewall nat print    - List NAT rules','output');
+    termWrite('  /ip dhcp-server print     - DHCP servers','output');
+    termWrite('  /ip dhcp-server lease print - DHCP leases','output');
+    termWrite('  /system resource print    - System resources','output');
+    termWrite('  /system identity print    - Show hostname','output');
+    termWrite('  /tool ping <ip>           - Ping a host','output');
+    termWrite('  /tool traceroute <ip>     - Traceroute','output');
+    termWrite('  /log print                - System log','output');
+    termWrite('  /export                   - Export config','output');
+    termWrite('  clear                     - Clear terminal','output');
+    termWrite('  help                      - Show this help','output');
+  },
+  'clear': () => termClear(),
+  '/ip address print': () => {
+    const dev = deviceState[state.device];
+    termWrite('Flags: D - Dynamic, X - Disabled, I - Invalid; H - DHCP, G - Global, L - Link-Local','info');
+    termWrite(' #   ADDRESS            NETWORK         BROADCAST       INTERFACE','output');
+    let i=0;
+    Object.entries(dev.interfaces).forEach(([name,iface])=>{
+      if(iface.ip && iface.ip!=='127.0.0.1') {
+        termWrite(` ${i}   ${iface.ip.padEnd(17)} ${iface.ip.split('/')[0].replace(/\.\d+$/,'.0').padEnd(15)} ${iface.ip.split('/')[0].replace(/\.\d+$/,'.255').padEnd(15)} ${name}`,'output');
+        i++;
+      }
+    });
+  },
+  '/ip route print': () => {
+    const dev = deviceState[state.device];
+    termWrite('Flags: D - Dynamic, X - Disabled, A - Active, C - Connect, S - Static, r - rip, b - bgp, o - ospf','info');
+    termWrite(' #      DST-ADDRESS        PREF-SRC        GATEWAY         DISTANCE','output');
+    dev.routes.forEach((r,i)=>{
+      const flags = r.gw ? 'AS' : 'ADC';
+      termWrite(` ${i}  ${flags}  ${r.dst.padEnd(18)} ${(r.gw?'':r.dst.split('/')[0]).padEnd(15)} ${(r.gw||'').padEnd(15)} ${r.dist}`,'output');
+    });
+  },
+  '/interface print': () => {
+    const dev = deviceState[state.device];
+    termWrite('Flags: D - Dynamic, X - Disabled, R - Running, S - Slave; P - Passthrough','info');
+    termWrite(' #  NAME        TYPE      MTU    MAC-ADDRESS         COMMENT','output');
+    Object.entries(dev.interfaces).forEach(([name,iface],i)=>{
+      const flag = iface.status==='up'?'R':'X';
+      termWrite(` ${i}  ${flag}  ${name.padEnd(10)} ether     1500   ${('aa:bb:cc:dd:ee:0'+i).padEnd(19)} ${iface.comment||''}`,'output');
+    });
+  },
+  '/ip firewall filter print': () => {
+    const dev = deviceState[state.device];
+    if(!dev.firewall.length){termWrite('(empty — no filter rules)','info');return;}
+    termWrite(' #   CHAIN    ACTION   PROTOCOL  SRC-ADDRESS    DST-ADDRESS    COMMENT','output');
+    dev.firewall.forEach((r,i)=>{
+      termWrite(` ${i}   ${r.chain.padEnd(8)} ${r.action.padEnd(8)} ${(r.state||'').padEnd(10)} ${' '.padEnd(14)} ${' '.padEnd(14)} ${r.comment||''}`,'output');
+    });
+  },
+  '/ip firewall nat print': () => {
+    termWrite(' #  CHAIN   ACTION       OUT-INTERFACE  COMMENT','output');
+    termWrite(' 0  srcnat  masquerade   ether2         Internet access','output');
+  },
+  '/system resource print': () => {
+    const mem = Math.floor(Math.random()*30+20);
+    termWrite(`                   uptime: ${Math.floor(Math.random()*30)+1}d${Math.floor(Math.random()*24)}h${Math.floor(Math.random()*60)}m`,'output');
+    termWrite(`                  version: ${deviceState[state.device].version}`,'output');
+    termWrite(`             build-time: Jan/15/2025 10:00:00`,'output');
+    termWrite(`           cpu-load: ${Math.floor(Math.random()*20+2)}%`,'output');
+    termWrite(`     free-memory: ${512-mem}MB`,'output');
+    termWrite(`     total-memory: 512MB`,'output');
+    termWrite(`        cpu: ARMv7`,'output');
+    termWrite(`  cpu-count: 4`,'output');
+  },
+  '/system identity print': () => {
+    termWrite(`name: ${deviceState[state.device].hostname}`,'output');
+  },
+  '/log print': () => {
+    const ts = ()=>`${String(Math.floor(Math.random()*23+1)).padStart(2,'0')}:${String(Math.floor(Math.random()*59)).padStart(2,'0')}:${String(Math.floor(Math.random()*59)).padStart(2,'0')}`;
+    termWrite(`${ts()} system,info router started`,'output');
+    termWrite(`${ts()} system,info user admin logged in from 192.168.1.10 via ssh`,'output');
+    termWrite(`${ts()} firewall,info forward: in:ether1 out:ether2, src-mac aa:bb:cc:dd:ee:01, proto TCP, 192.168.1.50:54321->8.8.8.8:443, len 60`,'output');
+    termWrite(`${ts()} system,info interface ether1 link up (speed 1G, full duplex)`,'output');
+    termWrite(`${ts()} dhcp,info DHCP assigned 192.168.1.20 to aa:bb:cc:11:22:33`,'output');
+  },
+  '/ip dhcp-server print': () => {
+    termWrite(' #  NAME  INTERFACE  ADDRESS-POOL  LEASE-TIME  STATUS','output');
+    termWrite(' 0  lan   ether1     pool          1d          running','output');
+  },
+  '/ip dhcp-server lease print': () => {
+    termWrite(' #  ADDRESS       MAC-ADDRESS         HOSTNAME     STATUS','output');
+    termWrite(' 0  192.168.1.10  aa:bb:cc:dd:01:01   PC-Lab       bound','output');
+    termWrite(' 1  192.168.1.11  aa:bb:cc:dd:01:02   Laptop1      bound','output');
+    termWrite(' 2  192.168.1.12  aa:bb:cc:dd:01:03   Phone1       bound','output');
+  },
+  '/export': () => {
+    const dev = deviceState[state.device];
+    termWrite(`# ${new Date().toISOString().substring(0,10)} by RouterOS ${dev.version}`,'output');
+    termWrite(`/system identity set name=${dev.hostname}`,'output');
+    Object.entries(dev.interfaces).forEach(([n,i])=>{
+      if(i.ip && i.ip!=='127.0.0.1') termWrite(`/ip address add address=${i.ip} interface=${n} comment="${i.comment}"`,'output');
+    });
+    dev.routes.filter(r=>r.gw).forEach(r=>{
+      termWrite(`/ip route add dst-address=${r.dst} gateway=${r.gw}`,'output');
+    });
+    termWrite('/ip firewall nat add chain=srcnat out-interface=ether2 action=masquerade','output');
+  },
+};
+
+function runCommand(raw){
+  const cmd = raw.trim();
+  if(!cmd) return;
+  state.cmdHistory.unshift(cmd);
+  state.histIdx = -1;
+  termWrite(termPrompt() + cmd, 'prompt');
+
+  const key = Object.keys(CMD_HANDLERS).find(k => cmd === k || cmd.startsWith(k+' '));
+  if(key) {
+    CMD_HANDLERS[key](cmd);
+  } else if(cmd.startsWith('/tool ping')) {
+    const ip = cmd.split(' ').pop();
+    termWrite(`  SEQ HOST                                     SIZE TTL TIME  STATUS`,'output');
+    for(let i=0;i<4;i++){
+      const time = (Math.random()*3+0.5).toFixed(2);
+      termWrite(`  ${i+1} ${ip.padEnd(44)} 56  64  ${time}ms `, 'output');
+    }
+    termWrite(`    sent=4 received=4 packet-loss=0% min-rtt=0.5ms avg-rtt=1.2ms max-rtt=2.8ms`,'success');
+  } else if(cmd.startsWith('/tool traceroute')) {
+    const ip = cmd.split(' ').pop();
+    termWrite(`traceroute to ${ip}, 30 hops max, 52 byte packets`,'output');
+    termWrite(` 1  192.168.1.1    0.5ms  0.4ms  0.4ms`,'output');
+    termWrite(` 2  10.0.0.2       1.2ms  1.1ms  1.0ms`,'output');
+    termWrite(` 3  203.0.113.1    5.1ms  4.9ms  5.0ms`,'output');
+    termWrite(` 4  ${ip}   12.4ms 12.2ms 12.1ms`,'output');
+  } else if(cmd.startsWith('/ip address add') || cmd.startsWith('/ip route add') || cmd.startsWith('/ip firewall') || cmd.startsWith('/interface') || cmd.startsWith('/queue') || cmd.startsWith('/ip pool') || cmd.startsWith('/ip dhcp') || cmd.startsWith('/ip dns') || cmd.startsWith('/system')) {
+    termWrite(``,'output'); // empty = success for add commands
+  } else if(cmd === '?') {
+    termWrite('ip  interface  routing  firewall  queue  system  tool  log  export','output');
+  } else {
+    termWrite(`bad command name ${cmd.split(' ')[0]} (line 1 column 1)`,'error');
+  }
+}
+
+// ─── PAGE NAVIGATION ─────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  tabs.forEach(t=>{if(t.textContent.toLowerCase().includes(name.substring(0,4))) t.classList.add('active');});
+
+  if(name==='tutorials' && !document.getElementById('tutorial-list').children.length) renderTutorials();
+  if(name==='labs' && !document.getElementById('lab-list').children.length) renderLabs();
+  if(name==='troubleshoot' && !document.getElementById('ts-list').children.length) renderTS();
+  if(name==='quiz') renderQuiz();
+  if(name==='cheatsheet') renderCS('basic');
+}
+
+// ─── TUTORIAL RENDERING ──────────────────────────────────────────────────────
+function renderTutorials(filter='') {
+  const list = document.getElementById('tutorial-list');
+  list.innerHTML = '';
+  TUTORIALS.filter(t=>!filter || t.title.toLowerCase().includes(filter.toLowerCase()) || t.desc.toLowerCase().includes(filter.toLowerCase())).forEach(t=>{
+    const done = state.completed.has(t.id);
+    const card = document.createElement('div');
+    card.className = 'lesson-card';
+    card.innerHTML = `<div class="lc-header"><div class="lc-num ${done?'lc-done':''}">${done?'✓':t.icon}</div><span class="tag ${t.tag}">${t.tag}</span></div>
+    <h3>${t.title}</h3><p>${t.desc}</p><div class="lc-meta">🕐 ${t.time}</div>`;
+    card.onclick = ()=>loadLesson(t.id);
+    list.appendChild(card);
+  });
+}
+function filterTutorials(v){renderTutorials(v);}
+
+function loadLesson(id) {
+  const t = TUTORIALS.find(x=>x.id===id);
+  if(!t) return;
+  state.currentLesson = id;
+  document.getElementById('tutorial-list').style.display='none';
+  document.querySelector('.search-box').style.display='none';
+  const viewer = document.getElementById('lesson-viewer');
+  viewer.style.display='block';
+  document.getElementById('lesson-title').textContent = t.title;
+  document.getElementById('lesson-body').innerHTML = t.body;
+  // mark sidebar
+  document.querySelectorAll('.sb-item').forEach(el=>{
+    el.classList.toggle('active', el.getAttribute('onclick')===`loadLesson('${id}')`);
+  });
+  showPage('tutorials');
+}
+function closeLesson(){
+  document.getElementById('tutorial-list').style.display='';
+  document.querySelector('.search-box').style.display='';
+  document.getElementById('lesson-viewer').style.display='none';
+}
+function markDone(){
+  if(state.currentLesson){
+    state.completed.add(state.currentLesson);
+    updateProgress();
+    termWrite('🎓 Lesson completed: ' + state.currentLesson,'success');
+    closeLesson();
+    renderTutorials();
+  }
+}
+function copyCode(btn){
+  const block = btn.parentElement;
+  const code = block.textContent.replace('copy','').trim();
+  navigator.clipboard.writeText(code).then(()=>{btn.textContent='✓ copied';setTimeout(()=>btn.textContent='copy',2000);});
+}
+
+// ─── LAB RENDERING ───────────────────────────────────────────────────────────
+function renderLabs(){
+  const list = document.getElementById('lab-list');
+  list.innerHTML='';
+  LABS.forEach((lab,i)=>{
+    const done = state.labsDone.has(lab.id);
+    const card = document.createElement('div');
+    card.className='lesson-card';
+    card.innerHTML=`<div class="lc-header"><div class="lc-num ${done?'lc-done':''}">${done?'✓':lab.icon}</div><span class="tag ${lab.tag}">${lab.tag}</span></div>
+    <h3>Lab ${i+1}: ${lab.title}</h3><p>${lab.desc}</p><div class="lc-meta">🕐 ${lab.time} · ${lab.steps.length} steps</div>`;
+    card.onclick=()=>loadLab(lab.id);
+    list.appendChild(card);
+  });
+}
+function loadLab(id){
+  const lab = LABS.find(x=>x.id===id);
+  if(!lab) return;
+  state.currentLab=id;
+  document.getElementById('lab-list').style.display='none';
+  const viewer=document.getElementById('lab-viewer');
+  viewer.style.display='block';
+  document.getElementById('lab-title').textContent=lab.title;
+  const tag=document.getElementById('lab-tag');
+  tag.className=`tag ${lab.tag}`;tag.textContent=lab.tag;
+  document.getElementById('lab-body').innerHTML = buildLabHTML(lab);
+}
+function buildLabHTML(lab){
+  const topo = buildTopoSVG(lab.topology);
+  const steps = lab.steps.map((s,i)=>`
+    <div class="lab-step">
+      <div class="lab-step-num">${i+1}</div>
+      <div class="lab-step-body">
+        <h4>${s.title}</h4>
+        <div class="step-cmd" onclick="sendToTerm(this.dataset.cmd)" data-cmd="${s.cmd.replace(/"/g,'&quot;')}">${s.cmd.replace(/\n/g,'\n')}</div>
+      </div>
+    </div>`).join('');
+  return `<div class="topology-wrap"><div class="card-title"><span class="icon">🖧</span> Lab Topology</div>${topo}</div>
+  <div class="card" style="margin-top:16px"><div class="card-title"><span class="icon">📋</span> Steps — click any command to load into terminal</div>${steps}</div>
+  <div style="display:flex;gap:8px;margin-top:16px">
+    <button class="btn btn-green" onclick="finishLab()">✓ Mark Lab Complete</button>
+  </div>`;
+}
+function finishLab(){
+  state.labsDone.add(state.currentLab);
+  updateProgress();
+  termWrite('🏆 Lab completed: '+state.currentLab,'success');
+  closeLab();renderLabs();
+}
+function closeLab(){
+  document.getElementById('lab-list').style.display='';
+  document.getElementById('lab-viewer').style.display='none';
+}
+function sendToTerm(cmd){
+  const inp=document.getElementById('term-input');
+  inp.value=cmd.split('\n')[0];
+  inp.focus();
+}
+
+// ─── TOPOLOGY SVG ─────────────────────────────────────────────────────────────
+function buildTopoSVG(topo){
+  const W=600,H=180;
+  const positions = {};
+  topo.devices.forEach(d=>{positions[d.id]={x:d.x/100*W,y:d.y/100*H};});
+  let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;background:#0a0e14;border-radius:8px">`;
+  // links
+  topo.links.forEach(([a,b])=>{
+    const p1=positions[a],p2=positions[b];
+    svg+=`<line x1="${p1.x}" y1="${p1.y+20}" x2="${p2.x}" y2="${p2.y+20}" stroke="#30363d" stroke-width="2" stroke-dasharray="4,3"/>`;
+  });
+  // devices
+  topo.devices.forEach(d=>{
+    const {x,y}=positions[d.id];
+    svg+=`<rect x="${x-28}" y="${y}" width="56" height="36" rx="6" fill="${d.color}22" stroke="${d.color}" stroke-width="1.5"/>`;
+    svg+=`<text x="${x}" y="${y+22}" text-anchor="middle" font-size="18">${d.icon}</text>`;
+    svg+=`<text x="${x}" y="${y+50}" text-anchor="middle" font-size="11" fill="#c9d1d9" font-weight="bold">${d.label}</text>`;
+    if(d.ip) svg+=`<text x="${x}" y="${y+63}" text-anchor="middle" font-size="9" fill="#00aaff">${d.ip}</text>`;
+  });
+  svg+='</svg>';
+  return svg;
+}
+
+// ─── TROUBLESHOOT RENDERING ──────────────────────────────────────────────────
+function renderTS(){
+  const list=document.getElementById('ts-list');
+  list.innerHTML='';
+  TS_SCENARIOS.forEach(s=>{
+    const card=document.createElement('div');
+    card.className='lesson-card';
+    card.innerHTML=`<div class="lc-header"><div class="lc-num">${s.icon}</div><span class="tag ${s.tag}">${s.tag}</span></div>
+    <h3>${s.title}</h3><p>${s.problem.substring(0,80)}…</p>`;
+    card.onclick=()=>loadTS(s.id);
+    list.appendChild(card);
+  });
+}
+function loadTS(id){
+  const s=TS_SCENARIOS.find(x=>x.id===id);
+  if(!s)return;
+  state.currentTS=id;
+  document.getElementById('ts-list').style.display='none';
+  const viewer=document.getElementById('ts-viewer');
+  viewer.style.display='block';
+  document.getElementById('ts-title').textContent=s.title;
+  const symptoms=s.symptoms.map(x=>`<li>${x}</li>`).join('');
+  const steps=s.steps.map((st,i)=>`
+    <div class="lab-step">
+      <div class="lab-step-num">${i+1}</div>
+      <div class="lab-step-body">
+        <h4>${st.q}</h4>
+        <div class="step-cmd" onclick="sendToTerm(this.dataset.cmd)" data-cmd="${st.cmd}">${st.cmd}</div>
+        <p style="margin-top:6px;font-size:12px;color:var(--muted)">💡 ${st.hint}</p>
+      </div>
+    </div>`).join('');
+  document.getElementById('ts-body').innerHTML=`
+    <div class="warn">⚠️ Problem: ${s.problem}</div>
+    <div class="card" style="margin:12px 0"><div class="card-title">🔴 Symptoms</div><ul class="tutorial-body">${symptoms}</ul></div>
+    <div class="card"><div class="card-title">🔍 Diagnostic Steps</div>${steps}</div>
+    <div class="card" style="margin-top:12px"><div class="card-title">✅ Solution</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">copy</button>${s.solution}</div></div>`;
+}
+function closeTS(){
+  document.getElementById('ts-list').style.display='';
+  document.getElementById('ts-viewer').style.display='none';
+}
+
+// ─── QUIZ ─────────────────────────────────────────────────────────────────────
+function switchQuizCat(cat,el){
+  state.quizCat=cat;
+  document.querySelectorAll('.inner-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderQuiz();
+}
+function renderQuiz(){
+  const pool = state.quizCat==='all'?QUIZ_DATA:QUIZ_DATA.filter(q=>q.cat===state.quizCat);
+  const container=document.getElementById('quiz-container');
+  container.innerHTML='';
+  let answered=0,correct=0;
+  pool.forEach((q,qi)=>{
+    const div=document.createElement('div');
+    div.className='quiz-q';
+    div.innerHTML=`<div class="q-text">${qi+1}. ${q.q}</div>`;
+    q.opts.forEach((opt,oi)=>{
+      const btn=document.createElement('div');
+      btn.className='quiz-option';
+      btn.textContent=opt;
+      btn.onclick=function(){
+        if(this.parentElement.querySelector('.correct,.wrong')) return;
+        answered++;
+        const opts=this.parentElement.querySelectorAll('.quiz-option');
+        opts[q.ans].classList.add('correct');
+        if(oi!==q.ans) this.classList.add('wrong');
+        const exp=this.parentElement.querySelector('.quiz-explanation');
+        exp.style.display='block';
+        if(oi===q.ans){correct++;termWrite(`✓ Correct: Q${qi+1}`,'success');}
+        else{termWrite(`✗ Wrong: Q${qi+1} — correct: ${q.opts[q.ans]}`,'error');}
+        state.quizScore=Math.round(correct/answered*100);
+        document.getElementById('stat-score').textContent=state.quizScore+'%';
+      };
+      div.appendChild(btn);
+    });
+    const exp=document.createElement('div');
+    exp.className='quiz-explanation';
+    exp.textContent='💡 '+q.exp;
+    div.appendChild(exp);
+    container.appendChild(div);
+  });
+}
+
+// ─── CHEATSHEET ───────────────────────────────────────────────────────────────
+function switchCS(tab,el){
+  document.querySelectorAll('.inner-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderCS(tab);
+}
+function renderCS(tab){
+  const rows=CS_DATA[tab]||[];
+  const tbody=rows.map(([cmd,desc])=>`<tr><td>${cmd}</td><td>${desc}</td></tr>`).join('');
+  document.getElementById('cs-body').innerHTML=`
+    <div class="card">
+      <table class="cs-table"><thead><tr><th>Command</th><th>Description</th></tr></thead>
+      <tbody>${tbody}</tbody></table>
+    </div>`;
+}
+
+// ─── TERMINAL CONTROLS ───────────────────────────────────────────────────────
+function toggleTerminal(){
+  const panel=document.getElementById('terminal-panel');
+  state.termCollapsed=!state.termCollapsed;
+  panel.classList.toggle('collapsed',state.termCollapsed);
+  document.getElementById('term-toggle').textContent=state.termCollapsed?'▶':'◀';
+}
+function switchDevice(d){
+  state.device=d;
+  document.getElementById('term-prompt').textContent=`[admin@${d}] > `;
+  termWrite(`--- Switched to ${d} ---`,'info');
+}
+
+// ─── PROGRESS ─────────────────────────────────────────────────────────────────
+function updateProgress(){
+  const total=TUTORIALS.length;
+  const done=state.completed.size;
+  const pct=Math.round(done/total*100);
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('progress-bar').style.width=pct+'%';
+  document.getElementById('stat-lessons').textContent=done;
+  document.getElementById('stat-labs').textContent=state.labsDone.size;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+(function init(){
+  const input=document.getElementById('term-input');
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){const v=input.value;input.value='';runCommand(v);}
+    else if(e.key==='ArrowUp'){state.histIdx=Math.min(state.histIdx+1,state.cmdHistory.length-1);input.value=state.cmdHistory[state.histIdx]||'';}
+    else if(e.key==='ArrowDown'){state.histIdx=Math.max(state.histIdx-1,-1);input.value=state.histIdx>=0?state.cmdHistory[state.histIdx]:'';}
+    else if(e.key==='Tab'){
+      e.preventDefault();
+      const v=input.value;
+      const match=Object.keys(CMD_HANDLERS).find(k=>k.startsWith(v)&&k!==v);
+      if(match) input.value=match;
+    } else if(e.ctrlKey&&e.key==='l'){termClear();}
+  });
+  termWrite('MikroTik RouterOS v7.15.1 (c) 1999-2025 http://www.mikrotik.com/','info');
+  termWrite(`[admin@R1] > `,'prompt');
+  termWrite('Type "help" for available commands.','info');
+  termWrite('─────────────────────────────────────────','info');
+
+  // highlight active sidebar
+  document.querySelectorAll('.sb-item').forEach(el=>{
+    el.addEventListener('click',function(){
+      document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+  updateProgress();
+})();
+</script>
+</body>
+</html>
